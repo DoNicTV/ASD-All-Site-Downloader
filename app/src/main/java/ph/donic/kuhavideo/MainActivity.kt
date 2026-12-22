@@ -640,8 +640,14 @@ class MainActivity : Activity() {
         d.show()
     }
 
+    private var savingQr = false
+
     private fun saveQr(res: Int, fileName: String) {
-        bg.execute {
+        if (savingQr) return  // ignore double taps
+        savingQr = true
+        // Own thread: the shared `bg` queue can be busy for a long time (engine setup, yt-dlp update).
+        Thread {
+            var pending: Uri? = null
             val msg = try {
                 if (Build.VERSION.SDK_INT >= 29) {
                     val coll = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
@@ -657,9 +663,11 @@ class MainActivity : Activity() {
                             put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
                         }
                         val uri = contentResolver.insert(coll, v) ?: throw IllegalStateException("no uri")
+                        pending = uri
                         contentResolver.openOutputStream(uri)!!.use { out -> resources.openRawResource(res).use { it.copyTo(out) } }
                         v.clear(); v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
                         contentResolver.update(uri, v, null, null)
+                        pending = null
                     }
                     "QR saved in Pictures / ASD"
                 } else {
@@ -676,9 +684,12 @@ class MainActivity : Activity() {
                         "QR saved in Pictures / ASD"
                     }
                 }
-            } catch (e: Exception) { "Couldn't save the QR. Take a screenshot instead." }
-            ui.post { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
-        }
+            } catch (e: Exception) {
+                pending?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) { } }
+                "Couldn't save the QR. Take a screenshot instead."
+            }
+            ui.post { savingQr = false; Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+        }.start()
     }
 
     private fun openGcash() {
