@@ -6,7 +6,9 @@ Free, no ads, no account.
 
 ## Download
 
-Get the latest APK from [Releases](../../releases/latest).
+**[Download ASD v3.2.1 (APK, 100 MB)](https://github.com/DoNicTV/ASD-All-Site-Downloader/raw/main/download/ASD-v3.2.1.apk)**
+
+Open the downloaded file on your phone to install. Already have ASD? It installs over the old version and keeps your downloads.
 
 ASD is not on the Google Play Store. To install it, allow your browser or file manager to install unknown apps when Android asks.
 
